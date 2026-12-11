@@ -6,10 +6,11 @@ Create a **32×32 transparent game icon** from a ChatGPT prompt. Google Flow dra
 
 This is an unofficial ChatGPT port of [PixelBanana Skills by pkid9212](https://github.com/pkid9212/pixelbanana-skills). It uses Google Drive to transfer images between your desktop and ChatGPT.
 
-| Emerald treasure chest | Violet potion |
-|:---:|:---:|
-| ![Green treasure chest with gold trim](ports/chatgpt/examples/e2e_emerald_x8.png) | ![Round glass bottle filled with violet liquid](ports/chatgpt/examples/magic_potion_x8.png) |
-| [32×32 PNG](ports/chatgpt/examples/e2e_emerald_32x32.png) · [8× preview](ports/chatgpt/examples/e2e_emerald_x8.png) | [32×32 PNG](ports/chatgpt/examples/magic_potion_32x32.png) · [8× preview](ports/chatgpt/examples/magic_potion_x8.png) |
+| 16×16 | 32×32 | 64×64 | 128×128 | 256×256 |
+|:---:|:---:|:---:|:---:|:---:|
+| [<img src="ports/chatgpt/examples/potion_16_preview.png" width="160" alt="16×16 violet potion">](ports/chatgpt/examples/magic_potion_16x16.png) | [<img src="ports/chatgpt/examples/magic_potion_x8.png" width="160" alt="32×32 violet potion">](ports/chatgpt/examples/magic_potion_32x32.png) | [<img src="ports/chatgpt/examples/potion_64_preview.png" width="160" alt="64×64 violet potion">](ports/chatgpt/examples/magic_potion_64x64.png) | [<img src="ports/chatgpt/examples/potion_128_preview.png" width="160" alt="128×128 violet potion">](ports/chatgpt/examples/magic_potion_128x128.png) | [<img src="ports/chatgpt/examples/magic_potion_256x256.png" width="160" alt="256×256 violet potion">](ports/chatgpt/examples/magic_potion_256x256.png) |
+
+*Each bottle was generated separately in Google Flow using Nano Banana 3. All five previews use the same display width. Select a bottle to open its transparent PNG at native resolution.*
 
 ## Quick start
 
@@ -128,11 +129,11 @@ python .\ports\chatgpt\bridge\bridge.py --source "$downloads" --inbox "$inbox" -
 
 For a fresh canvas, create an `Outbox` subfolder inside the private Drive inbox. Wait for desktop sync, then set `outbox_url` to the subfolder’s web URL before running setup. This route requires Drive write access and a browser connection that can select files from the synced desktop path.
 
-We uploaded a prepared canvas to Drive and verified that the downloaded copy matched the original byte for byte. **Automatic attachment in Flow remains unverified.** The 16×16, 64×64, and 128×128 workflows require this step. See the [Flow workflow](ports/chatgpt/pixelbanana/references/flow-backend.md) for details.
+We uploaded a prepared canvas to Drive and verified that the downloaded copy matched the original byte for byte. **For the comparison above, we downloaded the canvases into Chrome’s Downloads folder and attached them in Flow.** Direct attachment from a synced Outbox remains unverified. See the [Flow workflow](ports/chatgpt/pixelbanana/references/flow-backend.md) for details.
 
 ## Test results
 
-We generated both icons on one machine using an existing Flow reference.
+We used an existing Flow reference for the two 32×32 icons below. The [emerald chest](ports/chatgpt/examples/e2e_emerald_x8.png) is also available as a [32×32 PNG](ports/chatgpt/examples/e2e_emerald_32x32.png).
 
 | Icon | Horizontal grid alignment | Vertical grid alignment | Retries |
 |---|---:|---:|---:|
@@ -140,6 +141,12 @@ We generated both icons on one machine using an existing Flow reference.
 | Violet potion | 100% | 100% | 1 |
 
 The first potion was 34 cells tall. Its cork was clipped even though the grid aligned correctly. Version 0.1.0 checks the original frame geometry in `info.json` before accepting the PNG. When we replayed that result, the check detected 14 cells outside the target. The corrected potion and the full-width chest both passed.
+
+### Potion comparison
+
+For 16×16, 64×64, 128×128 and 256×256, we attached a separate checkerboard canvas for each size. Flow displayed Nano Banana 3, 2K, original aspect ratio and 0 credits. The Bridge returned each download through Drive. All four final sprites passed the grid and frame checks.
+
+The first 128×128 attempt used 32-pixel blocks instead of the required 16-pixel blocks. We regenerated it once with finer detail. To preserve the violet gem on the cork, we also required a magenta score above 150 in the reader’s weak background mask for this image only. The bundled reader retains its default settings.
 
 ### Run the offline tests
 
