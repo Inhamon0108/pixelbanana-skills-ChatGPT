@@ -1,0 +1,14 @@
+interface:
+  display_name: PixelBanana
+  short_description: Nano Banana 3 and GPT pixel art, sprites and GIFs
+  default_prompt: Use $pixelbanana to make game-ready pixel art with Nano Banana 3
+    or GPT image.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
