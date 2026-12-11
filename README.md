@@ -1,4 +1,4 @@
-# PixelBanana for ChatGPT · Private review draft
+# pixelbanana-skills-ChatGPT · Private review draft
 
 This is an unofficial port of [PixelBanana Skills by pkid9212](https://github.com/pkid9212/pixelbanana-skills). The original author did not co-develop or endorse this port.
 
