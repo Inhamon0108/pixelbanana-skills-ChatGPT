@@ -78,3 +78,13 @@ class PipelineTests(unittest.TestCase):
         for change in [dict(on_grid=[.89, 1]), dict(on_grid=[float("nan"), 1]),
                        dict(split=2), dict(clean=False), dict(size=[64, 64])]:
             self.assertFalse(flow.verify(self.job, self.meta | change, self.png, self.info)["passed"])
+
+    def test_doubled_pixels_at_256(self):
+        png = ROOT / "examples/magic_potion_256x256.png"
+        frame = dict(size=[128, 186], content_size=[128, 186])
+        info = dict(outside_frames=0, frames=[frame])
+        meta = self.meta | dict(size=[256, 256], content=frame["size"], even=[.48, .48])
+        job = dict(size=256)
+        self.assertTrue(flow.verify(job, meta, png, info)["passed"])
+        meta["even"] = [.94, .98]
+        self.assertIn("doubled pixels", flow.verify(job, meta, png, info)["issues"])

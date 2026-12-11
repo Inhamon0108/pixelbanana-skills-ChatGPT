@@ -1,21 +1,20 @@
-# 공개 전 검토 메모
+# Pre-publication review for 0.1.0
 
-## 유사 사례
+Keep this repository private pending owner approval. No release, issue or pull request is required to run the checks.
 
-- [PixelBanana Skills](https://github.com/pkid9212/pixelbanana-skills) 자체에 이미 브라우저를 통한 생성·회수와 격자 복원이 있습니다.
-- [Dilantha-Wijesinghe/google-flow-mcp](https://github.com/Dilantha-Wijesinghe/google-flow-mcp)는 로그인한 Chrome에서 Flow 이미지 생성·다운로드를 지원합니다.
-- [miyakejima/google-flow-mcp](https://github.com/miyakejima/google-flow-mcp)는 Flow 미디어 생성·회수와 로컬 파일 검증을 다룹니다.
-- GitHub에서 pixelbanana fork:true, "pixelbanana-skills" in:readme fork:true, "pixelbanana" "ChatGPT" in:readme fork:true 및 원작 이슈·PR을 조회했습니다. Hahyuck, LEESANGTAK, sh-game-studio, NiniToto의 동명 저장소 README는 원작과 동일했습니다. 코드 전체가 같다는 뜻은 아닙니다. 해당 검색 범위에서는 PixelBanana와 ChatGPT, Drive의 작업별 매칭을 결합한 동일 구현을 발견하지 못했습니다. 최초 구현 주장은 피합니다.
+## Evidence
 
-## 승인 전 비공개 유지
+- Google Flow generated a potion at each of the five documented sizes. Chrome downloaded the fresh canvases for four sizes. The 32-pixel job reused an editor reference.
+- Offline replay of the five original downloads matched the five PNGs in this repository pixel for pixel. The reader rejected the clipped 32-pixel attempt and the first 128-pixel attempt with doubled cells. Replay used local fixture listings and did not submit new jobs.
+- The installation test creates a blank temporary directory, runs the installer, prepares a canvas with the installed copy and checks a local transfer with the bundled watcher. This does not exercise Windows permissions or cloud sync.
 
-- [ ] 원작 출처, 변경 내역, 저작권 고지와 예제 공개 여부 검토
-- [ ] 전용 다운로드 폴더로 범위 제한 확인. 접두사가 같은 기존 이미지도 전송 대상입니다.
-- [ ] 개인 주소는 저장소 외부 사본에서만 설정. 쿠키·토큰·기기 경로·작업 기록 제외
-- [ ] 별도 PC에서 설치 재현, 잘림과 중복 파일 확인. 자동 검사만으로 잘림을 판정할 수 없습니다.
-- [ ] 공개 승인을 받은 후 원작자에게 선택형 포트에 대한 의견 문의. 이 문서와 루트 README는 비공개 검토 전용입니다.
-- [ ] 원작자와 협의가 되면 최신 공개 Fork에서 별도 브랜치를 만들고 필요한 변경만 반영. 비공개 검토 이력은 공개 브랜치로 옮기지 않습니다.
+## Remaining checks
 
-## 원작자에게 보낼 초안 · 미발송
+- [ ] On a second Windows PC, follow the README from a clean checkout. Check the local configuration and confirm the launcher copies one matching test PNG while leaving unrelated downloads alone.
+- [ ] Register the private copy. Test a fresh canvas in download mode, confirm the 0-credit display, then compare the received PNG and the visual result. Record any manual steps. Keep sync mode experimental until tested.
+- [ ] Review licenses, samples, repository history and screenshots for private identifiers before making anything public. Do not include this planning file or any private installation in an upstream contribution.
+- [ ] Obtain owner approval before contacting the maintainer or publishing. Keep any upstream contribution limited to the agreed scope.
 
-안녕하세요, pkid9212님. PixelBanana의 격자 기반 복원과 브라우저 자동화 도구를 공개해 주셔서 감사합니다. 기존 도구를 ChatGPT 환경에서 사용하면서 PC의 Google Flow 다운로드 결과를 Drive를 통해 작업별로 회수하는 방식을 실험했습니다. 기존 참조를 사용한 32×32 아이콘 두 종류를 확인했습니다. Claude Code 사용 흐름을 유지하면서 선택형 포트 문서와 연결 도구를 별도로 기여해도 괜찮을까요? 별도 프로젝트로 유지하는 편을 선호하시면 그 방향을 따르겠습니다.
+## Suggested message to the maintainer
+
+Hi pkid9212, thank you for sharing PixelBanana’s grid reconstruction and browser workflow. I adapted those tools for ChatGPT using Google Flow and a private Drive folder to retrieve each result by job ID. I tested single icons at five sizes. Would you welcome a separate, optional ChatGPT port with setup instructions and offline tests, or would you prefer that I maintain it independently?

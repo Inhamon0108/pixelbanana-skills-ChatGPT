@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 
-from inbox_job import fresh_job, load
+from inbox_job import SIZES, fresh_job, load
 
 LAB = Path(__file__).resolve().parents[1] / "pixelbanana/lab"
 
@@ -19,7 +19,7 @@ def prepare(subject, size, baseline, work):
     home = work.resolve() / name
     home.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ, PIXELBANANA_WORK=str(home), PIXELBANANA_LAB=str(LAB),
-               PYTHONDONTWRITEBYTECODE="1")
+               PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     subprocess.run([sys.executable, str(LAB / "tools/gemini_pixel.py"), "prep",
                     name, str(size), subject, "--kind", "object"],
                    env=env, check=True, stdout=subprocess.DEVNULL)
@@ -38,7 +38,7 @@ def prepare(subject, size, baseline, work):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("subject")
-    parser.add_argument("size", type=int, choices=[16, 32, 64, 128])
+    parser.add_argument("size", type=int, choices=SIZES)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("--work", type=Path, default=Path("pixelbanana-work"))
     args = parser.parse_args()

@@ -258,8 +258,10 @@ def cmd_make(a):
 
 def key_mask(rgb: np.ndarray) -> np.ndarray:
     """Magenta background mask. Keeps magenta-tinted colors inside the drawing, like pink clothes:
-    only blobs of magenta-tinted area (score > 60) that contain pure magenta (score > 170) count as background."""
-    weak = bgmod.magenta_bg_mask(rgb)
+    only blobs of magenta-tinted area (score above threshold) that contain pure magenta (score > 170) count as background."""
+    # Flow's solid key can touch violet highlights. Keep legacy behavior for other backends.
+    threshold = 150 if os.environ.get("PIXELBANANA_FLOW_KEY") == "1" else 60
+    weak = bgmod.magenta_bg_mask(rgb, strength=threshold)
     strong = weak & (bgmod.magenta_score(rgb) > 170)
     lab, n = ndi.label(weak)
     if n == 0:
@@ -330,6 +332,10 @@ def defringe(rgba: np.ndarray, window: int = 2, max_local: int = 2):
         redband = fg & ((hue >= 290) | (hue <= 12)) & (sat >= 0.35) & (mx - mn >= 0.18)   # exclude near-black outlines
         keyish = fg & (np.minimum(r, b) - g > 0.2)
         cand = edge & ((redband & (mx <= 0.62)) | keyish)
+        if os.environ.get("PIXELBANANA_FLOW_KEY") == "1":
+            # A single blue-violet highlight is also vulnerable to edge cleanup.
+            violet = (hue >= 250) & (hue < 290) & (b - r > 0.12) & (r - g <= 150 / 255)
+            cand &= ~violet
         if not cand.any():
             break
         k = 2 * window + 1
@@ -382,7 +388,14 @@ def read_image(path, spec, colors=24, clean=True, dots=False):
     src = metrics.source_metrics(rgb, bgm, grid, rgba, purity)  # read loss: how much the source changes when each cell becomes one color
     pal, idx = reduce_colors(rgba[..., :3], fg, max_colors=colors, merge_de=5.0)
     if clean:
-        idx = cleanup.clean(idx, pal, orphans=not dots)
+        cleaned = cleanup.clean(idx, pal, orphans=not dots)
+        if os.environ.get("PIXELBANANA_FLOW_KEY") == "1":
+            # The palette cleanup also replaces key-tinted edge colors with the outline.
+            # Preserve only surviving blue-violet cells, never removed islands.
+            r, g, b = rgba[..., :3].astype(np.int16).transpose(2, 0, 1)
+            keep = (cleaned >= 0) & (b - r > 31) & (r - g > 60) & (r - g <= 150)
+            cleaned[keep] = idx[keep]
+        idx = cleaned
     sheet = render_indexed(idx, pal)
     fgc = sheet[..., 3] > 0
     info = {"image": [W, H], "cells": [cw, ch], "pitch": [round(pitch[0], 3), round(pitch[1], 3)],

@@ -10,7 +10,7 @@ Follow the [Windows setup guide](../../README.md#first-time-setup) from the repo
 
 ## Validation and limits
 
-Two examples were tested on one setup with an existing Flow reference. The emerald chest scored 98.6% / 100% on the two grid axes. The violet potion scored 100% / 100% after one retry for clipping. Visually inspect margins even when grid checks pass. Fresh reference upload, animation via Flow and independent installation on another machine remain unverified.
+Two examples were tested on one setup with an existing Flow reference. The emerald chest scored 98.6% / 100% on the two grid axes. The violet potion scored 100% / 100% after one retry for clipping. Visually inspect margins even when grid checks pass. The [five-size comparison](../../README.md#potion-comparison) also used fresh canvases downloaded in Chrome. Direct sync attachment, animation via Flow and installation on another machine remain unverified.
 
 Run `python -m unittest discover -s bridge -v` after installing dependencies for the offline regression suite. This does not exercise external services.
 

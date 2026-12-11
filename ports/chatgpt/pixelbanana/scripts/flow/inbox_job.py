@@ -8,11 +8,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PREFIX = "PixelBanana-"
+SIZES = (16, 32, 64, 128, 256)
 IMAGE_TYPES = {"image/png", "image/webp", "image/jpeg"}
 
 def fresh_job(subject, size, before):
-    if not subject.strip() or size not in (16, 32, 64, 128):
-        raise ValueError("Use 16, 32, 64 or 128. Only 32 supports reference reuse.")
+    if not subject.strip() or size not in SIZES:
+        raise ValueError("Use 16, 32, 64, 128 or 256. Only 32 supports reference reuse.")
     job = "flow_" + secrets.token_hex(8)
     return {"job": job, "title": PREFIX + job.replace("_", "-"),
             "subject": subject, "size": size,
@@ -74,6 +75,12 @@ def verify(job, metadata, image, info=None):
     if metadata.get("grid_ok") is not True: issues.append("off grid")
     if metadata.get("clean") is not True: issues.append("unclean read")
     if metadata.get("split") != 1: issues.append("split grid")
+    if n == 256 and "even" in metadata:
+        even = metadata["even"]
+        if len(even) != 2 or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in even):
+            issues.append("invalid pixel clumping scores")
+        elif min(even) > .62:
+            issues.append("doubled pixels")
     scores = metadata.get("on_grid", [])
     if len(scores) != 2 or any(not isinstance(x, (int, float)) or not .9 <= x <= 1 for x in scores): issues.append("grid score")
     with Image.open(image) as im:
