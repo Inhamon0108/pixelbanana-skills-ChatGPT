@@ -3,7 +3,7 @@ name: pixelbanana
 description: Generate exact-size pixel art PNG game assets (8–256 pixels or 512), icons, characters, props, and sprite sheets with animated GIFs using Nano Banana 3 via the user's Flow/Drive Inbox backend or ChatGPT image generation and grid-aware pixel reconstruction. Use when asked for PixelBanana, 픽셀바나나, 도트 이미지, 픽셀 아트, sprite sheets, walk/run/attack/jump/idle animations, or game-ready 1x sprites with specified pixel dimensions.
 ---
 
-# PixelBanana for ChatGPT
+# PixelBanana for ChatGPT · 0.1.0
 
 Use the bundled original PixelBanana grid renderer, pixel reader, palette cleanup, and animation packer, with two generator backends. Use Nano Banana 3 via the user's existing Google Flow and Drive Inbox Bridge as the default for supported 32×32 transparent props/icons; use the built-in image generation tool when the user explicitly requests GPT image. Both share the same grid-aware reader. The GPT path needs no Gemini account, browser extension, API key, or downloads-folder automation. The original tools retain their filenames and some Gemini-specific diagnostic text.
 
@@ -25,7 +25,7 @@ If dependencies are missing, install from "$PB/requirements.txt" when allowed; o
 ## Select generation backend
 
 - For ordinary 32×32 single-prop/icon requests, default to Nano Banana 3. Read [Flow backend](references/flow-backend.md) and execute the actual browser→Drive→reader workflow, not just provide a prompt. It uses the user's existing subscription and checks 0 credits before generation. Require a live UI, unique new inbox file, and quality gate.
-- If explicitly requested, use Nano Banana 3 for other requests only where the actual canvas upload and requested layout can be verified; do not silently switch to GPT image. If the default Flow path is unavailable or the request exceeds its validated scope, state the limitation and ask before switching generators.
+- For explicitly requested 16, 64 or 128 pixel Flow props, read [Flow backend](references/flow-backend.md) and use the experimental fresh canvas route only if the upload is verified. Other Flow layouts are unsupported in this version. Do not silently switch to GPT image. If the default Flow path is unavailable or the request exceeds its validated scope, state the limitation and ask before switching generators.
 - For explicitly requested GPT image, follow the built-in path below. Use the same prep/read, grid inspection, retry, and delivery rules for both backends.
 
 ## Standard image generation (GPT backend)

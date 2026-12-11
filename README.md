@@ -1,4 +1,4 @@
-# pixelbanana-skills-ChatGPT · Private review draft
+# pixelbanana-skills-ChatGPT · 0.1.0 (private review)
 
 This is an unofficial port of [PixelBanana Skills by pkid9212](https://github.com/pkid9212/pixelbanana-skills). The original author did not co-develop or endorse this port.
 
@@ -25,7 +25,17 @@ These instructions cover Windows. Run the PowerShell commands from the repositor
 1. **Connect ChatGPT to your tools.** Your ChatGPT environment needs to support personal skills, Python execution, control of Chrome on your PC, and read access to Google Drive. Sign in to Google Flow in Chrome. Before each generation, the skill checks that Flow shows Nano Banana 3, 2K resolution, a square aspect ratio, and a cost of 0 credits. It stops if it cannot confirm all four settings.
 2. **Create a private inbox.** In Google Drive, create a folder named `PixelBanana-Flow-Inbox`. Confirm that you can open it in File Explorer through Google Drive for desktop. The skill uses the folder’s web URL. The Bridge uses its local path.
 3. **Choose a reference image.** In Flow, open the editor for a 2048×2048 image with a solid magenta background. The icon should fit inside the central 32×32 cells, with each cell measuring 16×16 image pixels. If you need a reference, follow the instructions below before continuing.
-4. **Install your private copy of the skill.** Copy the [pixelbanana folder](ports/chatgpt/pixelbanana) outside the repository. In your copy of [references/flow-backend.md](ports/chatgpt/pixelbanana/references/flow-backend.md), replace `<YOUR_PRIVATE_DRIVE_INBOX_URL>` with the inbox URL and `<YOUR_PRIVATE_FLOW_EDITOR_URL>` with the Flow editor URL. Register this copy as a personal skill in ChatGPT. Keep the copy containing your private URLs out of version control.
+4. **Prepare a private installation.** Copy [config.example.json](ports/chatgpt/config.example.json) outside the repository. Set the Chrome downloads folder, local inbox path, private Drive folder URL and Flow editor URL. Use plain URLs without query strings or fragments. Leave `outbox_url` empty for the tested 32×32 reference workflow. Run these commands once, editing the copy before the second command.
+
+```powershell
+Copy-Item -NoClobber .\ports\chatgpt\config.example.json "$HOME\pixelbanana.local.json"
+# Edit the private JSON file before continuing.
+python .\ports\chatgpt\configure.py "$HOME\pixelbanana.local.json" "$HOME\PixelBanana-0.1.0"
+```
+
+Register the generated `pixelbanana` directory as a personal skill in ChatGPT. Keep the configured copy private. The installer refuses to overwrite an existing destination. It creates a launcher and does not change Windows startup settings. See the [workflow](ports/chatgpt/pixelbanana/references/flow-backend.md) for the individual job steps.
+
+**Experimental fresh templates.** Create a private subfolder named `Outbox` inside the Drive inbox, wait for desktop sync and put its web URL in `outbox_url` before setup. The skill prepares a job-specific canvas and uses Drive for desktop to make it available to the browser file chooser. This requires a browser connection with access to the synced path. The Drive round trip was verified. Attaching the file in Flow on a second device remains unverified. Use the manual reference instructions below if needed.
 
 <details>
 <summary>Create your first Flow reference image</summary>
@@ -47,7 +57,7 @@ This initial upload is manual. We have yet to verify the full setup on a fresh m
 
 ### Start the Bridge
 
-Skip this step if the Bridge is already running. Replace the example paths with your Chrome download folder and local Drive inbox. Both folders must already exist.
+Skip this step if the Bridge is already running. Otherwise run `python "$HOME\PixelBanana-0.1.0\start.py"` in PowerShell after setup. Use the following command only as an alternative to that launcher. Replace the example paths with your Chrome download folder and local Drive inbox. Both folders must already exist.
 
 ```powershell
 $downloads = Join-Path $HOME "Downloads"
@@ -85,7 +95,13 @@ We generated two transparent 32×32 PNGs on one machine using an existing Flow r
 | Emerald treasure chest | 98.6% | 100% | 0 |
 | Violet potion | 100% | 100% | 1 |
 
-The first potion passed the automated checks, but the drawing was 34 cells tall and the cork was clipped. Visual inspection caught the problem. One retry produced the complete bottle.
+The first potion passed the earlier automated checks, but the drawing was 34 cells tall and the cork was clipped. Visual inspection caught the problem. One retry produced the complete bottle.
+
+Version 0.1.0 checks the original frame geometry in `info.json` before accepting the cropped PNG. Replaying the first potion now rejects 14 cells outside the target. The corrected potion and the full-width chest pass. Collision filenames with a 12-digit hexadecimal hash suffix now match the correct job.
+
+### Reproduce the offline checks
+
+After installing the Python dependencies above, run `python -m unittest discover -s ports/chatgpt/bridge -v` from the repository root. The tests include setup, filename collisions, quality checks and synthetic grid round trips at 16, 32, 64 and 128 pixels. They do not call Flow or Drive. Only 32×32 has been tested with live generation.
 
 Flow displayed 0 credits for each request. Availability and limits depend on the account. We have yet to verify automatic uploads of new grid templates, setup on a second PC, or animation generation through Flow.
 

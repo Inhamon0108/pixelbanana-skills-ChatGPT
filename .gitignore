@@ -5,3 +5,7 @@ pixelbanana-work/
 Test/
 private/
 *.log
+
+flow.local.json
+config.local.json
+pixelbanana.local.json

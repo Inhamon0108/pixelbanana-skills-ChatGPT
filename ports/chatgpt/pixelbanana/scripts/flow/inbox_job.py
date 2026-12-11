@@ -1,5 +1,6 @@
 """Deterministic job correlation and quality gate for the Flow Inbox backend."""
 import argparse
+import hashlib
 import json
 import re
 import secrets
@@ -10,8 +11,8 @@ PREFIX = "PixelBanana-"
 IMAGE_TYPES = {"image/png", "image/webp", "image/jpeg"}
 
 def fresh_job(subject, size, before):
-    if not subject.strip() or size != 32:
-        raise ValueError("Flow's existing reference has been validated for 32x32 only.")
+    if not subject.strip() or size not in (16, 32, 64, 128):
+        raise ValueError("Use 16, 32, 64 or 128. Only 32 supports reference reuse.")
     job = "flow_" + secrets.token_hex(8)
     return {"job": job, "title": PREFIX + job.replace("_", "-"),
             "subject": subject, "size": size,
@@ -21,27 +22,70 @@ def fresh_job(subject, size, before):
 def candidates(job, listing):
     # Require a unique job title, a new file ID, and a complete image.
     title = re.escape(job["title"])
-    pattern = re.compile(r"^" + title + r"(?:_[a-zA-Z0-9]+)?\.(?:png|webp|jpe?g)$", re.I)
+    pattern = re.compile(r"^" + title + r"(?:_[a-zA-Z0-9]+)?(?:-[0-9a-f]{12})?\.(?:png|webp|jpe?g)$", re.I)
     return [f for f in listing["files"]
             if f["id"] not in job["before_ids"] and pattern.fullmatch(f["title"])
             and f.get("mime_type") in IMAGE_TYPES and int(f.get("size") or 0) > 0
             and f.get("can_download") is not False]
 
-def verify(job, metadata, image):
+def check_raw(job, listing, path):
+    from PIL import Image
+
+    matches = candidates(job, listing)
+    if len(matches) != 1:
+        raise ValueError("Expected exactly one new job result")
+    item = matches[0]
+    path = Path(path)
+    if path.stat().st_size != int(item["size"]):
+        raise ValueError("Unexpected download size")
+    suffix = re.search(r"-([0-9a-f]{12})\.[^.]+$", item["title"], re.I)
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if suffix and not digest.startswith(suffix.group(1).lower()):
+        raise ValueError("Bridge collision digest mismatch")
+    with Image.open(path) as im:
+        if im.size != (2048, 2048) or im.format not in {"PNG", "JPEG", "WEBP"}:
+            raise ValueError("Expected a 2048x2048 original image")
+        im.load()
+    return {"id": item["id"], "sha256": digest}
+
+
+def verify(job, metadata, image, info=None):
     from PIL import Image
     issues = []
+    n = job["size"]
+    if info is None:
+        sidecar = Path(image).with_name("info.json")
+        info = load(sidecar) if sidecar.is_file() else {}
+    # Use the pre-crop geometry. A valid 1x PNG alone cannot prove containment.
+    frames = info.get("frames") or []
+    if len(frames) != 1 or "outside_frames" not in info:
+        issues.append("missing single-frame geometry")
+    else:
+        frame = frames[0]
+        bounds = frame.get("content_size") or []
+        if len(bounds) != 2 or any(type(v) is not int or v < 1 for v in bounds):
+            issues.append("invalid source bounds")
+        elif max(bounds) > n or info["outside_frames"] != 0:
+            issues.append("art outside target frame")
+        if frame.get("size") != metadata.get("content"):
+            issues.append("inconsistent frame metadata")
     if metadata.get("size") != [job["size"]]*2: issues.append("metadata size")
     if metadata.get("grid_ok") is not True: issues.append("off grid")
     if metadata.get("clean") is not True: issues.append("unclean read")
     if metadata.get("split") != 1: issues.append("split grid")
     scores = metadata.get("on_grid", [])
-    if len(scores) != 2 or any(x < .9 for x in scores): issues.append("grid score")
+    if len(scores) != 2 or any(not isinstance(x, (int, float)) or not .9 <= x <= 1 for x in scores): issues.append("grid score")
     with Image.open(image) as im:
         if im.size != (job["size"],)*2: issues.append("image size")
         if im.mode != "RGBA": issues.append("not RGBA")
         else:
             alpha = im.getchannel("A")
-            if not alpha.getbbox(): issues.append("empty sprite")
+            box = alpha.getbbox()
+            if not box:
+                issues.append("empty sprite")
+            elif [box[2]-box[0], box[3]-box[1]] != metadata.get("content"):
+                issues.append("inconsistent sprite bounds")
             if alpha.getextrema() != (0,255): issues.append("requires opaque foreground and transparency")
     return {"passed": not issues, "issues": issues, "visual_review_required": True}
 
@@ -56,6 +100,10 @@ def main():
     new.add_argument("baseline"); new.add_argument("manifest")
     match = subs.add_parser("match")
     match.add_argument("manifest"); match.add_argument("listing")
+    raw = subs.add_parser("check-raw")
+    raw.add_argument("manifest")
+    raw.add_argument("listing")
+    raw.add_argument("image")
     gate = subs.add_parser("verify")
     gate.add_argument("manifest"); gate.add_argument("metadata"); gate.add_argument("png")
     a = p.parse_args()
@@ -63,6 +111,8 @@ def main():
         result = fresh_job(a.subject, a.size, load(a.baseline))
         with Path(a.manifest).open("x", encoding="utf-8") as f:
             json.dump(result, f, indent=2)
+    elif a.command == "check-raw":
+        result = check_raw(load(a.manifest), load(a.listing), a.image)
     elif a.command == "match":
         found = candidates(load(a.manifest), load(a.listing))
         result = {"status": "matched" if len(found)==1 else "pending" if not found else "ambiguous",
