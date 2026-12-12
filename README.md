@@ -182,7 +182,7 @@ We have not verified installation on a second PC or animation generation through
 
 ## Credits and license
 
-[pkid9212](https://github.com/pkid9212/pixelbanana-skills) created the original Claude Code and Gemini browser workflow, checkerboard canvases, grid reconstruction, palette cleanup, and animation tools. This port adapts that work for ChatGPT and adds the Google Flow workflow, Drive Bridge, job matching, and additional validation. Development included assistance from ChatGPT and Codex.
+[pkid9212](https://github.com/pkid9212/pixelbanana-skills) created the original Claude Code and Gemini browser workflow, checkerboard canvases, grid reconstruction, palette cleanup, and animation tools. This port adapts that work for ChatGPT and adds the Google Flow workflow, Drive Bridge, job matching, and additional validation.
 
 This community port is independently maintained and does not imply endorsement by the original author.
 

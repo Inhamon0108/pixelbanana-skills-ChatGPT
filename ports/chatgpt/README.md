@@ -2,7 +2,7 @@
 
 Based on [PixelBanana Skills by pkid9212](https://github.com/pkid9212/pixelbanana-skills/tree/acab8217c0d7454c0efe533ebc512aebda4132c2). The original Claude Code workflow, browser-driven Nano Banana generation, grid templates, pixel reconstruction and animation tools are the work of pkid9212. See the [original documentation](https://github.com/pkid9212/pixelbanana-skills#readme) and [MIT license](pixelbanana/LICENSE).
 
-This independent port adapts the workflow for ChatGPT with AI-assisted development. It uses Google Flow, a local downloads watcher and Google Drive to move generated images from a desktop browser to a separate cloud workspace. Job IDs identify results. ChatGPT performs the orchestration using connected tools. The Python scripts alone do not control the browser.
+This independent port adapts the workflow for ChatGPT. It uses Google Flow, a local downloads watcher and Google Drive to move generated images from a desktop browser to a separate cloud workspace. Job IDs identify results. ChatGPT performs the orchestration using connected tools. The Python scripts alone do not control the browser.
 
 ## Setup for 0.1.0
 
