@@ -120,16 +120,43 @@ def poses_for(a):
     return fn(n), desc, view, grounded, ms
 
 
-def layout(slots, fw, fh):
-    """Smallest canvas (largest cells) that fits the slots in rows. Returns (cells, px, rects)."""
+def corner_cells(cells, percent):
+    """Round outwards so every cell touching the reserved corner stays clear."""
+    return math.ceil(cells * percent / 100)
+
+
+def layout(slots, fw, fh, corner_percent=20):
+    """Try centered rows first, then shift or wrap before reducing grid resolution."""
     for cells, px in ((64, 32), (128, 16), (256, 8)):
-        for rows in range(1, slots + 1):
-            cols = math.ceil(slots / rows)
-            w, h = cols * fw + (cols - 1) * GAP, rows * fh + (rows - 1) * GAP
-            if w <= cells - 2 and h <= cells - 2 and w >= h * 0.6:
-                x0, y0 = (cells - w) // 2, (cells - h) // 2
-                rects = [(x0 + (i % cols) * (fw + GAP), y0 + (i // cols) * (fh + GAP), fw, fh) for i in range(slots)]
-                return cells, px, rects
+        limit = cells - corner_cells(cells, corner_percent)
+        max_cols = min(slots, (cells - 2 + GAP) // (fw + GAP))
+        if not max_cols:
+            continue
+        # Preserve the original balanced row layout whenever it clears the corner.
+        preferred = math.ceil(slots / math.ceil(slots / max_cols))
+        candidates = [preferred] + [c for c in range(max_cols, 0, -1) if c != preferred]
+        for cols in candidates:
+            rows = math.ceil(slots / cols)
+            w, h = cols * (fw + GAP) - GAP, rows * (fh + GAP) - GAP
+            if h > cells - 2 or w < h * 0.6:
+                continue
+            x0, y0 = (cells - w) // 2, (cells - h) // 2
+            rects = [(x0 + (i % cols) * (fw + GAP), y0 + (i // cols) * (fh + GAP), fw, fh)
+                     for i in range(slots)]
+            # A partially filled last row may already leave the corner free.
+            # Move the whole grid only as far as needed, retaining a one-cell border.
+            shifts = []
+            for dy in range(y0):
+                dx = max((x + fw - limit for x, y, _, _ in rects if y + fh - dy > limit),
+                         default=0)
+                dx = max(0, dx)
+                if dx < x0:
+                    shifts.append((dx + dy, dx, dy))
+                    if dx == 0:
+                        break
+            if shifts:
+                _, dx, dy = min(shifts)
+                return cells, px, [(x - dx, y - dy, fw, fh) for x, y, _, _ in rects]
     return None
 
 
@@ -149,9 +176,9 @@ def cmd_prep(a):
     fh = max([H] + [s[0] for s in sizes]) + FOOT + max(2, round(H * 0.08))
     reach = 0.6 if (a.action == "attack" or any(p.startswith("atk") for p in poses)) else 0.25   # room for a swung weapon
     fw = max([Wr] + [s[1] for s in sizes]) + max(4, round(H * reach))
-    plan = layout(len(poses) + 1, fw, fh)
+    plan = layout(len(poses) + 1, fw, fh, a.corner_percent)
     if plan is None:
-        sys.exit(f"{len(poses)} frames of {fw}x{fh} cells do not fit a 256-cell canvas. Use fewer frames or a smaller reference (ref --height).")
+        sys.exit(f"{len(poses)} frames of {fw}x{fh} cells do not fit a 256-cell canvas. Split the poses across canvases or use a smaller reference (ref --height).")
     cells, px, rects = plan
     WORK.mkdir(parents=True, exist_ok=True)
     (WORK / "ref").mkdir(exist_ok=True)
@@ -163,13 +190,17 @@ def cmd_prep(a):
     print(out)
     spec_f = TPL / f"{a.name}.json"
     spec = json.loads(spec_f.read_text(encoding="utf-8"))
-    spec["anim_job"] = {"ref": str(ref_f), "height": H, "poses": poses, "action": a.action if not a.poses else "custom", "view": view,
+    corner = corner_cells(cells, a.corner_percent)
+    spec["anim_job"] = {"corner_cells": corner, "ref": str(ref_f), "height": H, "poses": poses, "action": a.action if not a.poses else "custom", "view": view,
                         "grounded": grounded, "ms": a.ms or ms, "subject": a.subject or ""}
     spec_f.write_text(json.dumps(spec, indent=1), encoding="utf-8")
     n = len(poses)
     rows = len({r[1] for r in rects})
     facing = {"side": "facing right, seen from the side", "front": "seen from the front", "back": "seen from the back"}[view]
     who = f" ({a.subject})" if a.subject else ""
+    clearance = (f"Keep the bottom-right {corner} x {corner} cells of the entire canvas "
+                 "plain magenta #FF00FF. Keep all characters, props and effects outside that square. "
+                 if corner else "")
     text = (f"The attached image is a pixel art canvas: a {cells} x {cells} grid of square cells, each cell exactly {px} x {px} px, "
             f"drawn as a magenta checkerboard so that every cell is visible. It has {n + 1} light gray frames of {fw} x {fh} cells in {rows} row{'s' if rows > 1 else ''}. "
             f"The top-left frame holds a finished pixel art game character{who}, {H} cells tall: each of its art pixels is one checker cell. "
@@ -180,6 +211,7 @@ def cmd_prep(a):
             f"only the pose changes. The top-left frame shows the top-left character. The mannequins do not appear in the result. "
             "Every art pixel is exactly ONE checker cell, aligned to the checkerboard, not smaller and not larger. "
             "In the result, the checkerboard, the gray frames and the mannequins are replaced by one flat solid magenta #FF00FF background. "
+            f"{clearance}"
             "Same image size, nothing else: no text, labels, numbers, borders, floor or shadow. 1-cell dark outline, limited palette, no anti-aliasing, no gradients.")
     PROMPTS.mkdir(parents=True, exist_ok=True)
     pf = PROMPTS / f"_{a.name}.txt"
@@ -380,6 +412,8 @@ def main():
     s.add_argument("ref", help="1x reference PNG (transparent background, character facing right for side actions)")
     s.add_argument("--action", choices=list(ACTIONS), default="walk")
     s.add_argument("--frames", type=int, help="walk: 4, 6 or 8; run: 4–8; idle: 2–4 (other actions are fixed at 4)")
+    s.add_argument("--corner-percent", type=int, default=20, choices=range(0, 51), metavar="0..50",
+                   help="bottom-right square side as a percent of the source canvas (default 20, 0 disables)")
     s.add_argument("--poses", help="custom comma-separated mannequin poses instead of --action (see gcanvas.py)")
     s.add_argument("--subject", help="short English description of the character (helps Gemini keep details)")
     s.add_argument("--ms", type=int, help="GIF frame time (default per action)")

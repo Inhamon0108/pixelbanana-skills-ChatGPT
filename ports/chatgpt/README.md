@@ -14,6 +14,12 @@ Two examples were tested on one setup with an existing Flow reference. The emera
 
 Run `python -m unittest discover -s bridge -v` after installing dependencies for the offline regression suite. This does not exercise external services.
 
+## Sprite sheet layout
+
+For multi-frame generation, the animation tool keeps the lower-right corner of the source canvas clear of artwork. It uses existing space or shifts and wraps the frames. The default square spans 20% of the width and height (about 4% of the area before grid rounding). Set `--corner-percent` on `anim.py prep` to adjust the margin. If the mark overlaps a sprite, try a larger margin or split the sequence across canvases.
+
+A six-pose request still produces six animation frames. The exported sheet and GIF do not include a placeholder for the reserved corner. This layout applies to animation preparation. The Flow Bridge still supports single icons.
+
 ## Attribution
 
 Copyright (c) 2026 pkid9212. The original license is retained in full. This port is independently maintained and does not imply endorsement by the upstream author.

@@ -63,6 +63,13 @@ python "$PB/tools/tile512.py" next job --image /absolute/generated.png
 ```
 Generate from the two printed references and prompt for each tile and repeat next with each corresponding output. If a tile fails, use show job to regenerate its current canvas; never force acceptance. Inspect seam quality and exact 512x512 output. Explain this needs multiple image generations. Each tile must keep at least 98% outline match; review printed on_grid scores and reject low-quality tiles before delivering. For full scene 512 use --kind free and set "kind":"scene" in job.json after first next, then show job to regenerate the first tile prompt. Do not claim 512 finished before the merged output exists.
 
+## Multiple sprites or poses in one generated image
+
+- On every multi-frame source canvas, keep the bottom-right square clear of artwork. By default its side is 20% of each canvas dimension, rounded up to whole cells. This is a conservative margin for the visible Gemini mark. Adjust it to the observed mark when needed. Single icons and tiles of a continuous scene are unaffected.
+- Keep natural gaps first. Shift or wrap the frames before adding space. If a grid still cannot fit, split the poses across canvases with the same reference and scale. Preserve the requested count and order. Never sacrifice the last pose.
+- Include the reserved area in the generation prompt. Ask for plain background there, with no body parts, props, shadows, text or effects. Check the returned image before extraction. If the mark overlaps a sprite, regenerate with more clearance. Preserve the source image and attribution.
+- Pack only the requested frames into the final sheet and GIF. The source margin is not an extra animation frame.
+
 ## Sprite animation
 
 Use an original or user-provided character. If absent, first generate a grid-validated 32–64-cell character sprite. If a user provides a non-pixel illustration, generate a pixel version when fidelity matters. For transparent 1x reference, use directly or normalize:
@@ -71,10 +78,10 @@ python "$ANIM/tools/anim.py" ref hero /absolute/hero.png
 python "$ANIM/tools/anim.py" prep hero_walk "$PIXELBANANA_WORK/ref/hero.png" --action walk --frames 4 --subject "knight in blue armor"
 python "$ANIM/tools/anim.py" read hero_walk --image /absolute/generated.png
 ```
-Between prep and read generate via the selected backend within its supported scope; for GPT use the Standard image generation instructions using the canvas and prompt with reference frame plus posed mannequins. Supported actions walk (4/6/8), run (4–8), idle (2–4), attack, jump, walk-front, walk-back (4 each). --poses allows custom stand, walk1–4, atk1–4, idle1–2, jump1–4, cycle<n>_<k>, run<n>_<k>, fwalk1–4, bwalk1–4 with optional _L. --height 32–64 for reference normalization, --left to mirror side view, --cols to wrap sheet, --ms for GIF timing, --no-align and --no-snap if requested.
+Between prep and read generate via the selected backend within its supported scope; for GPT use the Standard image generation instructions using the canvas and prompt with reference frame plus posed mannequins. Supported actions walk (4/6/8), run (4–8), idle (2–4), attack, jump, walk-front, walk-back (4 each). --poses allows custom stand, walk1–4, atk1–4, idle1–2, jump1–4, cycle<n>_<k>, run<n>_<k>, fwalk1–4, bwalk1–4 with optional _L. --height 32–64 for reference normalization, --left to mirror side view, --corner-percent on prep to set the source margin (default 20, use 0 only for a known mark-free source), --cols to wrap sheet, --ms for GIF timing, --no-align and --no-snap if requested.
 
 Read "$PIXELBANANA_WORK/out/anim/hero_walk/": sheet PNG, numbered 1x frame PNGs, GIF, check PNG, sheet.json. Confirm all intended frames exist and are nonempty, grid_ok and on_grid >=0.9, character matches reference (silhouette IoU >=0.6 is only a minimum diagnostic, not proof), no residual gray mannequins, no frame clipping, consistent colors and grounded foot line except airborne actions. Inspect contact sheet and motion. Return sheet, GIF, individual frames if requested, and frame size/count/timing. Retain transparency and use nearest-neighbor previews.
 
 ## Provenance and limits
 
-Adapted from https://github.com/pkid9212/pixelbanana-skills at commit acab8217c0d7454c0efe533ebc512aebda4132c2 (MIT; LICENSE included). Original canvas geometry, exemplars, grid read, palette, tiling and animation algorithms are preserved. The generator may not respect the grid; validate rather than guarantee artistic fidelity. Do not remove watermarks or hide attribution. For Nano Banana 3 use only the authorized visible Flow UI and configured Drive inbox described in the Flow backend reference; never bypass authentication, limits, or costs.
+Adapted from https://github.com/pkid9212/pixelbanana-skills at commit acab8217c0d7454c0efe533ebc512aebda4132c2 (MIT; LICENSE included). This port adapts the original animation layout to reserve space for a corner mark. The generator may not respect the grid; validate rather than guarantee artistic fidelity. Do not remove watermarks or hide attribution. For Nano Banana 3 use only the authorized visible Flow UI and configured Drive inbox described in the Flow backend reference; never bypass authentication, limits, or costs.
